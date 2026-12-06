@@ -1,9 +1,7 @@
 package com.diy.app;
 
 import com.diy.framework.context.ApplicationContext;
-import com.diy.framework.jdbc.ConnectionConst;
 
-import java.sql.DriverManager;
 import java.sql.SQLException;
 
 /**
@@ -18,6 +16,5 @@ public class DiyDbApplication {
 
         System.out.println("컨테이너 초기화 완료");
 
-        DriverManager.getConnection(ConnectionConst.H2_URL, ConnectionConst.H2_USERNAME, ConnectionConst.H2_PASSWORD);
     }
 }
