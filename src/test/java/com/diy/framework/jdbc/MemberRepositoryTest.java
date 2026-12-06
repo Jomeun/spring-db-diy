@@ -10,18 +10,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class MemberRepositoryTest {
     @Test
     void memberRepositoryTest() throws SQLException {
-        Connection conn = null;
+        DataSource dataSource = new DriverManagerDataSource();
+        
+        Connection con = null;
         PreparedStatement query = null;
 
         // 0.테이블 생성
         try {
-            conn = DriverManager.getConnection(ConnectionConst.H2_URL+";DB_CLOSE_DELAY=-1", ConnectionConst.H2_USERNAME, ConnectionConst.H2_PASSWORD);
+            con = dataSource.getConnection();
 
-            query = conn.prepareStatement("drop table if exists member;");
+            query = con.prepareStatement("drop table if exists member;");
             query.executeUpdate();
             query.close();
 
-            query = conn.prepareStatement("create table member\n" +
+            query = con.prepareStatement("create table member\n" +
                     "(\n" +
                     "    member_id varchar(20) not null,\n" +
                     "    money     int         not null default 0,\n" +
@@ -37,50 +39,35 @@ public class MemberRepositoryTest {
                     e.printStackTrace();
                 }
             }
-            if (conn != null) {
+            if (con != null) {
                 try {
-                    conn.close();
+                    con.close();
                 } catch (Exception e){
                     e.printStackTrace();
                 }
             }
         }
 
-        MemberRepository repository = new MemberRepository();
+        MemberRepository repository = new MemberRepository(dataSource);
         Member member = new Member("memberA", 10000);
 
         // 1. save
-        repository.save(getConnection(), member);
-        Member foundMember = repository.findById(getConnection(), member.getMemberId());
+        repository.save(member);
+        Member foundMember = repository.findById(member.getMemberId());
         assertThat(foundMember).isNotNull();
         assertThat(foundMember.getMemberId()).isEqualTo("memberA");
         assertThat(foundMember.getMoney()).isEqualTo(10000);
 
         // 2. update
         member.setMoney(20000);
-        repository.update(getConnection(), member);
-        Member updatedMember = repository.findById(getConnection(), member.getMemberId());
+        repository.update(member);
+        Member updatedMember = repository.findById(member.getMemberId());
         assertThat(updatedMember).isNotNull();
         assertThat(updatedMember.getMoney()).isEqualTo(20000);
 
         // 3. delete
-        repository.delete(getConnection(), member);
-        Member deletedMember = repository.findById(getConnection(), member.getMemberId());
+        repository.delete(member);
+        Member deletedMember = repository.findById(member.getMemberId());
         assertThat(deletedMember).isNull();
-    }
-
-    private Connection getConnection() throws SQLException {
-        Connection conn = DriverManager.getConnection(ConnectionConst.H2_URL + ";DB_CLOSE_DELAY=-1", ConnectionConst.H2_USERNAME, ConnectionConst.H2_PASSWORD);
-        try {
-            conn.setAutoCommit(false);
-            return conn;
-        } catch (SQLException e) {
-            try {
-                conn.close();
-            } catch (SQLException closeException) {
-                e.addSuppressed(closeException);
-            }
-            throw e;
-        }
     }
 }
