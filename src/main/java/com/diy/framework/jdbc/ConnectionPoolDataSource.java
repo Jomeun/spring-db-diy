@@ -1,18 +1,24 @@
 package com.diy.framework.jdbc;
 
+import com.diy.framework.context.annotation.Component;
+
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
 
+@Component
 public class ConnectionPoolDataSource implements DataSource {
     private final DataSource driverManagerDataSource;
     private ArrayBlockingQueue<Connection> connectionPool;
     private int TIMEOUT_SECONDS = 3;
 
-    public ConnectionPoolDataSource(final DataSource driverManagerDataSource) {
-        this.driverManagerDataSource = driverManagerDataSource;
+    public ConnectionPoolDataSource() throws SQLException {
+        this.driverManagerDataSource = new DriverManagerDataSource();
+        initializeConnectionPool(3);
     }
 
     // 풀 초기화
@@ -49,7 +55,22 @@ public class ConnectionPoolDataSource implements DataSource {
                 throw new SQLException("커넥션 대여 시간 초과");
             }
 
-            return con;
+            return (Connection) Proxy.newProxyInstance(
+                    Connection.class.getClassLoader(),
+                    new Class<?>[]{Connection.class},
+                    (proxy, method, args) -> {
+                        if (method.getName().equals("close")) {
+                            returnConnection(con);
+                            return null;
+                        }
+
+                        try {
+                            return method.invoke(con, args);
+                        } catch (InvocationTargetException e) {
+                            throw e.getCause();
+                        }
+                    }
+            );
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new SQLException("커넥션 대여 중 인터럽트 발생", e);
