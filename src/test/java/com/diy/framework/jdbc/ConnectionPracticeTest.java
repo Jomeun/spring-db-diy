@@ -1,4 +1,4 @@
-package com.diy.jdbc;
+package com.diy.framework.jdbc;
 
 import com.diy.framework.jdbc.ConnectionConst;
 import org.junit.jupiter.api.Test;
