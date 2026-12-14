@@ -1,5 +1,6 @@
 package com.diy.framework.jdbc;
 
+import com.diy.app.DataSourceConfig;
 import org.junit.jupiter.api.Test;
 
 import java.sql.*;
@@ -15,7 +16,7 @@ public class ConnectionPracticeTest {
 
         try {
             // 1. 커넥션 얻기
-            conn = DriverManager.getConnection(ConnectionConst.H2_URL, ConnectionConst.H2_USERNAME, ConnectionConst.H2_PASSWORD);
+            conn = new DataSourceConfig().dataSource().getConnection();
 
             // 테이블 생성
             query = conn.prepareStatement("drop table if exists member;");

@@ -1,6 +1,6 @@
-package com.diy.framework.jdbc;
+package com.diy.app;
 
-import com.diy.app.Member;
+import com.diy.framework.jdbc.DataSource;
 import org.junit.jupiter.api.Test;
 
 import java.sql.*;
@@ -10,7 +10,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class MemberRepositoryTest {
     @Test
     void memberRepositoryTest() throws SQLException {
-        DataSource dataSource = new DriverManagerDataSource();
+        DataSource dataSource = new DataSourceConfig().dataSource();
         
         Connection con = null;
         PreparedStatement query = null;

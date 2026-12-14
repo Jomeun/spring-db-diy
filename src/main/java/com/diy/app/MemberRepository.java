@@ -1,7 +1,7 @@
-package com.diy.framework.jdbc;
+package com.diy.app;
 
-import com.diy.app.Member;
 import com.diy.framework.context.annotation.Component;
+import com.diy.framework.jdbc.DataSource;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -25,7 +25,6 @@ public class MemberRepository {
 
         try {
             con = dataSource.getConnection();
-            con.setAutoCommit(false);
             statement = con.prepareStatement(sql);
 
             statement.setString(1, member.getMemberId());
@@ -52,7 +51,6 @@ public class MemberRepository {
 
         try {
             con = dataSource.getConnection();
-            con.setAutoCommit(false);
             statement = con.prepareStatement(sql);
             statement.setString(1, memberId);
 
@@ -80,7 +78,6 @@ public class MemberRepository {
 
         try {
             con = dataSource.getConnection();
-            con.setAutoCommit(false);
             statement = con.prepareStatement(sql);
 
             statement.setInt(1, member.getMoney());
@@ -105,7 +102,6 @@ public class MemberRepository {
 
         try {
             con = dataSource.getConnection();
-            con.setAutoCommit(false);
             statement = con.prepareStatement(sql);
             statement.setString(1, member.getMemberId());
             statement.executeUpdate();

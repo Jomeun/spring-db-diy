@@ -1,6 +1,6 @@
-package com.diy.framework.jdbc;
+package com.diy.app;
 
-import com.diy.framework.context.annotation.Component;
+import com.diy.framework.jdbc.DataSource;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
@@ -10,19 +10,18 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
 
-@Component
 public class ConnectionPoolDataSource implements DataSource {
     private final DataSource driverManagerDataSource;
     private ArrayBlockingQueue<Connection> connectionPool;
     private int TIMEOUT_SECONDS = 3;
 
-    public ConnectionPoolDataSource() throws SQLException {
-        this.driverManagerDataSource = new DriverManagerDataSource();
+    public ConnectionPoolDataSource(final DataSource driverManagerDataSource) throws SQLException {
+        this.driverManagerDataSource = driverManagerDataSource;
         initializeConnectionPool(3);
     }
 
     // 풀 초기화
-    public void initializeConnectionPool(int poolSize) throws SQLException {
+    private void initializeConnectionPool(int poolSize) throws SQLException {
         connectionPool = new ArrayBlockingQueue<>(poolSize);
 
         try {
