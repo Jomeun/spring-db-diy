@@ -1,6 +1,7 @@
 package com.diy.app;
 
 import com.diy.framework.jdbc.DataSource;
+import com.diy.framework.jdbc.JdbcTemplate;
 import org.junit.jupiter.api.Test;
 
 import java.sql.*;
@@ -48,7 +49,8 @@ public class MemberRepositoryTest {
             }
         }
 
-        MemberRepository repository = new MemberRepository(dataSource);
+        JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
+        MemberRepository repository = new MemberRepository(jdbcTemplate);
         Member member = new Member("memberA", 10000);
 
         // 1. save

@@ -1,4 +1,4 @@
-package com.diy.app;
+package com.diy.framework.jdbc;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
