@@ -1,7 +1,5 @@
 package com.diy.framework.jdbc;
 
-import com.diy.framework.context.annotation.Bean;
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;

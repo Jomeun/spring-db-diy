@@ -2,6 +2,7 @@ package com.diy.app;
 
 import com.diy.framework.jdbc.DataSource;
 import com.diy.framework.jdbc.JdbcTemplate;
+import com.diy.framework.jdbc.NamedParameterJdbcTemplate;
 import org.junit.jupiter.api.Test;
 
 import java.sql.*;
@@ -49,7 +50,11 @@ public class MemberRepositoryTest {
             }
         }
 
-        JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
+        // jdbc
+//        JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
+
+        // namedParameterJdbc
+        NamedParameterJdbcTemplate jdbcTemplate = new NamedParameterJdbcTemplate(dataSource);
         MemberRepository repository = new MemberRepository(jdbcTemplate);
         Member member = new Member("memberA", 10000);
 
