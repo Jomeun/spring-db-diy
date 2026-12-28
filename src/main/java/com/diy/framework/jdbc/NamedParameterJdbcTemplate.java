@@ -1,106 +1,51 @@
 package com.diy.framework.jdbc;
 
-import java.sql.Connection;
 import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class NamedParameterJdbcTemplate {
-    private final DataSource dataSource;
 
-    public NamedParameterJdbcTemplate(DataSource dataSource) {
-        this.dataSource = dataSource;
+    private static final Pattern PARAMETER = Pattern.compile(":(\\w+)");
+
+    private final JdbcTemplate jdbcTemplate;
+
+    public NamedParameterJdbcTemplate(final JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    public int update(String sql, Map<String, ?> paramMap) {
+        return jdbcTemplate.update(createStatementCreator(sql, paramMap));
+    }
+
+    public <T> List<T> query(String sql, Map<String, ?> paramMap, RowMapper<T> rowMapper) {
+        return jdbcTemplate.query(createStatementCreator(sql, paramMap), rowMapper);
+    }
+    public <T> T queryForObject(String sql, Map<String, ?> paramMap, RowMapper<T> rowMapper) {
+        return jdbcTemplate.queryForObject(createStatementCreator(sql, paramMap), rowMapper);
+
     }
 
 
-
-    public int update(String sql, Map<String, ?> paramMap) throws SQLException {
-        Connection con = null;
-        PreparedStatement statement = null;
-
-        int rstCount = 0;
-
-        try {
-            con = dataSource.getConnection();
-            PreparedStatementCreator creator = createStatementCreator(sql, paramMap);
-            statement = creator.createPreparedStatement(con);
-            rstCount = statement.executeUpdate();
-        } finally {
-            closeResources(null, statement, con);
-        }
-
-        return rstCount;
-    }
-    public <T> List<T> query(String sql, Map<String, ?> paramMap, RowMapper<T> rowMapper) throws SQLException {
-        Connection con = null;
-        PreparedStatement statement = null;
-        ResultSet resultSet = null;
-        List<T> results = new ArrayList<>();
-        try {
-            con = dataSource.getConnection();
-            PreparedStatementCreator creator = createStatementCreator(sql, paramMap);
-            statement = creator.createPreparedStatement(con);
-            resultSet = statement.executeQuery();
-            while (resultSet.next()) {
-                results.add(rowMapper.mapRow(resultSet));
+    private PreparedStatementCreator createStatementCreator(final String sql, final Map<String, ?> paramMap) {
+        final List<Object> args = new ArrayList<>();
+        final String parsedSql = PARAMETER.matcher(sql).replaceAll(match -> {
+            final String name = match.group(1);
+            if (!paramMap.containsKey(name)) {
+                throw new IllegalArgumentException("파라미터가 없습니다: " + name);
             }
-        } finally {
-            closeResources(resultSet, statement, con);
-        }
+            args.add(paramMap.get(name));
+            return "?";
+        });
 
-        return results;
-    }
-    public <T> T queryForObject(String sql, Map<String, ?> paramMap, RowMapper<T> rowMapper) throws SQLException {
-        Connection con = null;
-        PreparedStatement statement = null;
-        ResultSet resultSet = null;
-        T result = null;
-        try {
-            con = dataSource.getConnection();
-            PreparedStatementCreator creator = createStatementCreator(sql, paramMap);
-            statement = creator.createPreparedStatement(con);
-            resultSet = statement.executeQuery();
-            if(resultSet.next()) {
-                result = rowMapper.mapRow(resultSet);
-
-                if (resultSet.next()) {
-                    throw new SQLException("단건 조회 결과가 2행 이상입니다.");
-                }
-            }
-        } finally {
-            closeResources(resultSet, statement, con);
-        }
-
-        return result;
-    }
-
-
-    private PreparedStatementCreator createStatementCreator(String sql, Map<String, ?> paramMap) {
         return con -> {
-            Pattern pattern = Pattern.compile(":([a-zA-Z_][a-zA-Z0-9_]*)");
-            Matcher matcher = pattern.matcher(sql);
-            String parsedSql = matcher.replaceAll("?");
-
-            PreparedStatement statement = con.prepareStatement(parsedSql);
-
-            matcher.reset();
-
+            final PreparedStatement statement = con.prepareStatement(parsedSql);
             try {
-                int i = 1;
-                while (matcher.find()) {
-                    String name = matcher.group(1);
-                    if (!paramMap.containsKey(name)) {
-                        throw new SQLException("파라미터가 없습니다: " + name);
-                    }
-
-                    Object value = paramMap.get(name);
-                    statement.setObject(i, value);
-                    i++;
+                for (int i = 0; i < args.size(); i++) {
+                    statement.setObject(i + 1, args.get(i));
                 }
                 return statement;
             } catch (SQLException e) {
@@ -113,29 +58,4 @@ public class NamedParameterJdbcTemplate {
             }
         };
     }
-
-    private void closeResources(final ResultSet resultSet, final PreparedStatement statement, final Connection connection) {
-        if(resultSet != null) {
-            try {
-                resultSet.close();
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }
-        if(statement != null) {
-            try {
-                statement.close();
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }
-        if(connection != null) {
-            try {
-                connection.close();
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }
-    }
-
 }
