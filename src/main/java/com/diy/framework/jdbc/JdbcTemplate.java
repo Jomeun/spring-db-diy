@@ -1,5 +1,7 @@
 package com.diy.framework.jdbc;
 
+import com.diy.framework.tx.TransactionSynchronizationManager;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -63,14 +65,21 @@ public class JdbcTemplate {
     private <T> T execute(final PreparedStatementCreator psc, final PreparedStatementCallback<T> action) {
         Connection con = null;
         PreparedStatement statement = null;
+        boolean transactional = false;
         try {
-            con = dataSource.getConnection();
+            con = TransactionSynchronizationManager.getConnection();
+
+            transactional = con != null;
+
+            if (!transactional) {
+                con = dataSource.getConnection();
+            }
             statement = psc.createPreparedStatement(con);
             return action.doInPreparedStatement(statement);
         } catch (SQLException e) {
             throw new RuntimeException(e);
         } finally {
-            closeResources(null, statement, con);
+            closeResources(null, statement, transactional ? null : con);
         }
     }
 
