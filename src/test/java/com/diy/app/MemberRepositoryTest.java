@@ -1,9 +1,13 @@
 package com.diy.app;
 
 import com.diy.framework.jdbc.DataSource;
+import com.diy.framework.jdbc.JdbcTemplate;
+import com.diy.framework.jdbc.NamedParameterJdbcTemplate;
 import org.junit.jupiter.api.Test;
 
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -12,43 +16,23 @@ public class MemberRepositoryTest {
     void memberRepositoryTest() throws SQLException {
         DataSource dataSource = new DataSourceConfig().dataSource();
         
-        Connection con = null;
-        PreparedStatement query = null;
-
         // 0.테이블 생성
-        try {
-            con = dataSource.getConnection();
-
-            query = con.prepareStatement("drop table if exists member;");
-            query.executeUpdate();
-            query.close();
-
-            query = con.prepareStatement("create table member\n" +
-                    "(\n" +
-                    "    member_id varchar(20) not null,\n" +
-                    "    money     int         not null default 0,\n" +
-                    "    primary key (member_id)\n" +
-                    ");");
-            query.executeUpdate();
-            query.close();
-        } finally {
-            if (query != null) {
-                try {
-                    query.close();
-                } catch (Exception e){
-                    e.printStackTrace();
-                }
-            }
-            if (con != null) {
-                try {
-                    con.close();
-                } catch (Exception e){
-                    e.printStackTrace();
-                }
-            }
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement dropTable = con.prepareStatement("drop table if exists member");
+             PreparedStatement createTable = con.prepareStatement("""
+                     create table member (
+                         member_id varchar(20) not null primary key,
+                         money int not null default 0
+                     )
+                     """)) {
+            dropTable.executeUpdate();
+            createTable.executeUpdate();
         }
 
-        MemberRepository repository = new MemberRepository(dataSource);
+        // namedParameterJdbc
+        NamedParameterJdbcTemplate jdbcTemplate =
+                new NamedParameterJdbcTemplate(new JdbcTemplate(dataSource));
+        MemberRepository repository = new MemberRepository(jdbcTemplate);
         Member member = new Member("memberA", 10000);
 
         // 1. save
