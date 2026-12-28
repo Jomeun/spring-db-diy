@@ -1,34 +1,24 @@
 package com.diy.app;
 
-import com.diy.framework.jdbc.DataSource;
-import com.diy.framework.tx.TransactionSynchronizationManager;
+import com.diy.framework.tx.PlatformTransactionManager;
+import com.diy.framework.tx.TransactionStatus;
 
-import java.sql.Connection;
 import java.sql.SQLException;
 
 public class MemberService {
     private final MemberRepository memberRepository;
-    private final DataSource dataSource;
+    private final PlatformTransactionManager transactionManager;
 
-    public MemberService(MemberRepository memberRepository, DataSource dataSource) {
+    public MemberService(MemberRepository memberRepository, PlatformTransactionManager transactionManager) {
         this.memberRepository = memberRepository;
-        this.dataSource = dataSource;
+        this.transactionManager = transactionManager;
     }
 
 
     public void transfer(String fromId, String toId, int money) throws SQLException {
-        Connection connection = null;
-        boolean originalAutoCommit = true;
-        boolean transactionStarted = false;
+        TransactionStatus status = transactionManager.getTransaction();
 
         try {
-            connection = dataSource.getConnection();
-            originalAutoCommit = connection.getAutoCommit();
-            connection.setAutoCommit(false);
-            transactionStarted = true;
-
-            TransactionSynchronizationManager.bindConnection(connection);
-
             final Member from = memberRepository.findById(fromId);
             final Member to = memberRepository.findById(toId);
             memberRepository.update(new Member(fromId, from.getMoney() - money));
@@ -38,27 +28,15 @@ public class MemberService {
             }
 
             memberRepository.update(new Member(toId, to.getMoney() + money));
-            connection.commit();
         } catch (Exception e) {
-            if (transactionStarted) {
-                try {
-                    connection.rollback();
-                } catch (SQLException rollbackException) {
-                    e.addSuppressed(rollbackException);
-                }
+            try {
+                transactionManager.rollback(status);
+            } catch (RuntimeException runtimeException) {
+                e.addSuppressed(runtimeException);
             }
             throw e;
-        } finally {
-            TransactionSynchronizationManager.unbindConnection();
-            if (connection != null) {
-                try {
-                    if (transactionStarted) {
-                        connection.setAutoCommit(originalAutoCommit);
-                    }
-                } finally {
-                    connection.close();
-                }
-            }
         }
+
+        transactionManager.commit(status);
     }
 }
