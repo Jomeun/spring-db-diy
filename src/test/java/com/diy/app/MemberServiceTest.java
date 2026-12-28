@@ -5,6 +5,7 @@ import com.diy.framework.jdbc.JdbcTemplate;
 import com.diy.framework.jdbc.NamedParameterJdbcTemplate;
 import com.diy.framework.tx.DataSourceTransactionManager;
 import com.diy.framework.tx.TransactionSynchronizationManager;
+import com.diy.framework.tx.TransactionTemplate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -40,8 +41,9 @@ class MemberServiceTest {
         NamedParameterJdbcTemplate jdbcTemplate =
                 new NamedParameterJdbcTemplate(new JdbcTemplate(dataSource));
         memberRepository = new MemberRepository(jdbcTemplate);
-        memberService = new MemberService(
-                memberRepository, new DataSourceTransactionManager(dataSource));
+        TransactionTemplate transactionTemplate =
+                new TransactionTemplate(new DataSourceTransactionManager(dataSource));
+        memberService = new MemberService(memberRepository, transactionTemplate);
     }
 
     @Test
