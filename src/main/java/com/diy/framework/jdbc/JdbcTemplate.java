@@ -1,5 +1,7 @@
 package com.diy.framework.jdbc;
 
+import com.diy.framework.jdbc.datasource.DataSourceUtils;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -62,15 +64,15 @@ public class JdbcTemplate {
 
     private <T> T execute(final PreparedStatementCreator psc, final PreparedStatementCallback<T> action) {
         Connection con = null;
-        PreparedStatement statement = null;
         try {
-            con = dataSource.getConnection();
-            statement = psc.createPreparedStatement(con);
-            return action.doInPreparedStatement(statement);
+            con = DataSourceUtils.getConnection(dataSource);
+            try (PreparedStatement statement = psc.createPreparedStatement(con)) {
+                return action.doInPreparedStatement(statement);
+            }
         } catch (SQLException e) {
             throw new RuntimeException(e);
         } finally {
-            closeResources(null, statement, con);
+            releaseConnection(con);
         }
     }
 
@@ -96,27 +98,11 @@ public class JdbcTemplate {
         };
     }
 
-    private void closeResources(final ResultSet resultSet, final PreparedStatement statement, final Connection connection) {
-        if(resultSet != null) {
-            try {
-                resultSet.close();
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }
-        if(statement != null) {
-            try {
-                statement.close();
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }
-        if(connection != null) {
-            try {
-                connection.close();
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
+    private void releaseConnection(Connection connection) {
+        try {
+            DataSourceUtils.releaseConnection(connection, dataSource);
+        } catch (SQLException e) {
+            throw new IllegalStateException("커넥션 반납 실패", e);
         }
     }
 

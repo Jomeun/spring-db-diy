@@ -1,0 +1,31 @@
+package com.diy.app;
+
+import com.diy.framework.transaction.support.TransactionTemplate;
+
+import java.sql.SQLException;
+
+public class MemberService {
+    private final MemberRepository memberRepository;
+    private final TransactionTemplate transactionTemplate;
+
+
+    public MemberService(MemberRepository memberRepository, TransactionTemplate transactionTemplate) {
+        this.memberRepository = memberRepository;
+        this.transactionTemplate = transactionTemplate;
+    }
+
+
+    public void transfer(String fromId, String toId, int money) throws SQLException {
+        transactionTemplate.executeWithoutResult(() -> {
+            final Member from = memberRepository.findById(fromId);
+            final Member to = memberRepository.findById(toId);
+            memberRepository.update(new Member(fromId, from.getMoney() - money));
+
+            if ("ex".equals(toId)) {
+                throw new IllegalStateException("이체 중 예외 발생");
+            }
+
+            memberRepository.update(new Member(toId, to.getMoney() + money));
+        });
+    }
+}
