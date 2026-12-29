@@ -1,4 +1,7 @@
-package com.diy.framework.tx;
+package com.diy.framework.transaction.support;
+
+import com.diy.framework.transaction.PlatformTransactionManager;
+import com.diy.framework.transaction.TransactionStatus;
 
 public class TransactionTemplate {
 

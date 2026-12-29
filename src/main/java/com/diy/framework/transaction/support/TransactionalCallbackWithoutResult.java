@@ -1,4 +1,4 @@
-package com.diy.framework.tx;
+package com.diy.framework.transaction.support;
 
 @FunctionalInterface
 public interface TransactionalCallbackWithoutResult {

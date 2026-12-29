@@ -1,6 +1,6 @@
 package com.diy.app;
 
-import com.diy.framework.tx.TransactionTemplate;
+import com.diy.framework.transaction.support.TransactionTemplate;
 
 import java.sql.SQLException;
 

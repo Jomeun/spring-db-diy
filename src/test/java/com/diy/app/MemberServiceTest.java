@@ -3,9 +3,9 @@ package com.diy.app;
 import com.diy.framework.jdbc.DataSource;
 import com.diy.framework.jdbc.JdbcTemplate;
 import com.diy.framework.jdbc.NamedParameterJdbcTemplate;
-import com.diy.framework.tx.DataSourceTransactionManager;
-import com.diy.framework.tx.TransactionSynchronizationManager;
-import com.diy.framework.tx.TransactionTemplate;
+import com.diy.framework.jdbc.datasource.DataSourceTransactionManager;
+import com.diy.framework.transaction.support.TransactionSynchronizationManager;
+import com.diy.framework.transaction.support.TransactionTemplate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -18,12 +18,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class MemberServiceTest {
 
+    private DataSource dataSource;
     private MemberRepository memberRepository;
     private MemberService memberService;
 
     @BeforeEach
     void setUp() throws SQLException {
-        DataSource dataSource = new DriverManagerDataSource(
+        dataSource = new DriverManagerDataSource(
                 "jdbc:h2:mem:memberServiceTest;DB_CLOSE_DELAY=-1", "sa", "");
 
         try (Connection connection = dataSource.getConnection();
@@ -53,7 +54,7 @@ class MemberServiceTest {
 
         memberService.transfer("memberA", "memberB", 1000);
 
-        assertThat(TransactionSynchronizationManager.getConnection()).isNull();
+        assertThat(TransactionSynchronizationManager.getResource(dataSource)).isNull();
         assertThat(memberRepository.findById("memberA").getMoney()).isEqualTo(9000);
         assertThat(memberRepository.findById("memberB").getMoney()).isEqualTo(11000);
     }
@@ -67,7 +68,7 @@ class MemberServiceTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("이체 중 예외 발생");
 
-        assertThat(TransactionSynchronizationManager.getConnection()).isNull();
+        assertThat(TransactionSynchronizationManager.getResource(dataSource)).isNull();
         assertThat(memberRepository.findById("memberA").getMoney()).isEqualTo(10000);
         assertThat(memberRepository.findById("ex").getMoney()).isEqualTo(10000);
     }

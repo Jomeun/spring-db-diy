@@ -1,11 +1,14 @@
-package com.diy.framework.tx;
+package com.diy.framework.jdbc.datasource;
 
 import com.diy.framework.jdbc.DataSource;
+import com.diy.framework.transaction.PlatformTransactionManager;
+import com.diy.framework.transaction.TransactionStatus;
+import com.diy.framework.transaction.support.TransactionSynchronizationManager;
 
 import java.sql.Connection;
 import java.sql.SQLException;
 
-public class DataSourceTransactionManager implements PlatformTransactionManager{
+public class DataSourceTransactionManager implements PlatformTransactionManager {
 
     private final DataSource dataSource;
 
@@ -22,9 +25,9 @@ public class DataSourceTransactionManager implements PlatformTransactionManager{
             boolean originalAutoCommit = connection.getAutoCommit();
 
             connection.setAutoCommit(false);
-            TransactionSynchronizationManager.bindConnection(connection);
+            TransactionSynchronizationManager.bindResource(dataSource, connection);
 
-            return new TransactionStatus(connection, originalAutoCommit);
+            return new TransactionStatus(new JdbcTransaction(connection, originalAutoCommit));
         } catch (SQLException e) {
             if (connection != null) {
                 try {
@@ -40,8 +43,9 @@ public class DataSourceTransactionManager implements PlatformTransactionManager{
 
     @Override
     public void commit(TransactionStatus status) {
+        JdbcTransaction transaction = (JdbcTransaction) status.getTransaction();
         try {
-            status.getConnection().commit();
+            transaction.connection().commit();
         } catch (SQLException e) {
             throw new IllegalStateException("트랜잭션 커밋 실패", e);
         } finally {
@@ -51,8 +55,9 @@ public class DataSourceTransactionManager implements PlatformTransactionManager{
 
     @Override
     public void rollback(TransactionStatus status) {
+        JdbcTransaction transaction = (JdbcTransaction) status.getTransaction();
         try {
-            status.getConnection().rollback();
+            transaction.connection().rollback();
         } catch (SQLException e) {
             throw new IllegalStateException("트랜잭션 롤백 실패", e);
         } finally {
@@ -61,18 +66,22 @@ public class DataSourceTransactionManager implements PlatformTransactionManager{
     }
 
     private void cleanup(TransactionStatus status) {
-        TransactionSynchronizationManager.unbindConnection();
+        TransactionSynchronizationManager.unbindResource(dataSource);
 
-        Connection connection = status.getConnection();
+        JdbcTransaction transaction = (JdbcTransaction) status.getTransaction();
+        Connection connection = transaction.connection();
 
         try {
             try {
-                connection.setAutoCommit(status.getOriginalAutoCommit());
+                connection.setAutoCommit(transaction.originalAutoCommit());
             } finally {
                 connection.close();
             }
         } catch (SQLException e) {
             throw new IllegalStateException("트랜잭션 자원 정리 실패", e);
         }
+    }
+
+    private record JdbcTransaction(Connection connection, boolean originalAutoCommit) {
     }
 }
